@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>SOLAR 42 V3</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOLAR 42 - Ambient Drone Machine</title>
+    <meta name="description" content="Browser-based emulation of the SOLAR 42 Drone Synthesizer">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* --- CORE AESTHETICS (RAL 9001) --- */
+        :root {
+            --ral-9001: #FDF4E3;
+            --ink-charcoal: #2A2A2A;
+            --knob-dark: #1a1a1a;
+            --led-off: #4a1a1a;
+            --led-on: #ff3333;
+            --shadow-soft: 3px 3px 8px rgba(0,0,0,0.15), -2px -2px 8px rgba(255,255,255,0.8);
+            --industrial-font: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: #111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: var(--industrial-font);
+            overflow: hidden;
+            color: var(--ink-charcoal);
+        }
+
+        /* --- CHASSIS (Resized for 60-70% Scale) --- */
+        #solar-chassis {
+            width: 90vw;
+            max-width: 1000px; /* Constraint width */
+            aspect-ratio: 16/10;
+            background-color: var(--ral-9001);
+            border-radius: 6px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.6);
+            display: grid;
+            grid-template-columns: 30% 40% 30%; /* Left, Center, Right */
+            padding: 15px;
+            gap: 10px;
+            position: relative;
+            user-select: none;
+            font-size: 0.7rem; /* Base font reduced */
+        }
+
+        /* --- SECTIONS --- */
+        .panel-column {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .panel-section {
+            border: 2px solid rgba(0,0,0,0.1);
+            padding: 10px;
+            border-radius: 4px;
+            position: relative;
+            background: rgba(0,0,0,0.02);
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-label {
+            font-size: 0.65rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.7;
+            margin-bottom: 8px;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            padding-bottom: 2px;
+        }
+
+        .sub-label {
+            font-size: 0.55rem;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 4px;
+            opacity: 0.8;
+        }
+
+        /* --- COMPONENT: KNOB (Resized to 40px) --- */
+        .control-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            margin-bottom: 8px;
+            width: 100%;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .knob-container {
+            width: 40px;
+            height: 40px;
+            position: relative;
+            cursor: ns-resize;
+            border-radius: 50%;
+            box-shadow: 3px 3px 6px rgba(0,0,0,0.2), -2px -2px 5px rgba(255,255,255,0.9);
+        }
+
+        .knob-body {
+            width: 100%;
+            height: 100%;
+            background: conic-gradient(#333, #111, #333);
+            border-radius: 50%;
+            position: absolute;
+            top: 0; left: 0;
+            transform: rotate(-135deg);
+            pointer-events: none;
+            border: 1px solid #000;
+        }
+
+        .knob-indicator {
+            width: 3px;
+            height: 40%;
+            background-color: #fff;
+            position: absolute;
+            top: 5%; left: 50%;
+            transform: translateX(-50%);
+            border-radius: 2px;
+        }
+
+        .knob-label {
+            margin-top: 4px;
+            font-size: 0.55rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-align: center;
+            line-height: 1.1;
+        }
+
+        /* --- COMPONENT: SWITCH (Resized) --- */
+        .switch-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 5px;
+        }
+
+        .toggle-switch {
+            width: 30px;
+            height: 16px;
+            background: #333;
+            border-radius: 8px;
+            position: relative;
+            cursor: pointer;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
+            margin-bottom: 4px;
+        }
+
+        .toggle-handle {
+            width: 14px;
+            height: 14px;
+            background: #ddd;
+            border-radius: 50%;
+            position: absolute;
+            top: 1px; left: 1px;
+            transition: left 0.2s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .toggle-switch.active .toggle-handle {
+            left: 15px;
+            background: #fff;
+        }
+        
+        .toggle-switch.active {
+            background: #666;
+        }
+
+        /* --- JOYSTICK (Resized) --- */
+        #joystick-container {
+            width: 100%;
+            aspect-ratio: 1/1;
+            background: #222;
+            border-radius: 4px;
+            position: relative;
+            border: 2px solid #444;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.8);
+            margin-bottom: 10px;
+        }
+
+        #joystick-canvas {
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* --- MUTE BUTTONS --- */
+        .mute-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 3px;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .mute-btn {
+            aspect-ratio: 1/1;
+            background: #e0e0e0;
+            border: 1px solid #999;
+            border-radius: 2px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .mute-btn.muted { background: #888; box-shadow: inset 1px 1px 3px rgba(0,0,0,0.4); }
+        .mute-btn::after {
+            content: ''; position: absolute; top: 50%; left: 50%; width: 40%; height: 40%;
+            background: #333; border-radius: 50%; transform: translate(-50%,-50%); opacity: 0.1;
+        }
+        .mute-btn.active::after { background: #ff3333; opacity: 1; box-shadow: 0 0 4px #ff3333; }
+
+        /* --- EVOLVE CONTROLS --- */
+        .evolve-panel {
+            margin-top: auto;
+            border-top: 1px solid rgba(0,0,0,0.2);
+            padding-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.6rem;
+        }
+
+        input[type=range] {
+            flex-grow: 1;
+            accent-color: var(--ink-charcoal);
+            height: 4px;
+        }
+
+        /* --- OVERLAY --- */
+        #overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 1000;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            color: #FDF4E3; transition: opacity 0.5s;
+        }
+
+        .btn-start {
+            padding: 10px 30px; font-family: var(--industrial-font); font-size: 1.2rem;
+            background: transparent; border: 2px solid #FDF4E3; color: #FDF4E3;
+            cursor: pointer; margin-top: 15px; transition: all 0.3s;
+        }
+        .btn-start:hover { background: #FDF4E3; color: #000; box-shadow: 0 0 15px #FDF4E3; }
+        
+        /* New Voice Highlighting */
+        .new-voice-panel {
+            background-color: rgba(0,0,0,0.05);
+            border: 1px dashed rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Startup Overlay -->
+    <div id="overlay">
+        <h1 class="text-3xl font-bold tracking-widest mb-2">SOLAR 42</h1>
+        <p class="text-xs opacity-70">BROWSER EMULATION // SYSTEM v3.0</p>
+        <button class="btn-start" onclick="initAudio()">INITIALIZE SYSTEMS</button>
+    </div>
+
+    <!-- Main Chassis -->
+    <div id="solar-chassis">
+        
+        <!-- LEFT COLUMN -->
+        <div class="panel-column">
+            
+            <!-- BANK 1 (CLASSIC) -->
+            <div class="panel-section">
+                <div class="section-label">VOICE 1 (CLASSIC)</div>
+                
+                <div class="control-row">
+                    <div class="control-group">
+                        <div class="knob-container" data-param="drone1-volt" data-min="0" data-max="1" data-value="0.3">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">VOLT</div>
+                    </div>
+                    <div class="control-group">
+                        <div class="knob-container" data-param="drone1-spread" data-min="0" data-max="0.5" data-value="0.05">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">SPREAD</div>
+                    </div>
+                </div>
+
+                <!-- Removed Photo Sensor -->
+                <div class="flex-grow"></div>
+
+                <div class="mute-grid" id="mute-grid-1"></div>
+                
+                <div class="control-row mt-4">
+                    <div class="control-group">
+                        <div class="knob-container" data-param="drone1-level" data-min="0" data-max="0.8" data-value="0.5">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">LEVEL</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VOICE 3 (NEW / PAPA SRAPA) -->
+            <div class="panel-section new-voice-panel">
+                <div class="section-label">VOICE 3 (NEW)</div>
+                
+                <div class="control-row">
+                    <div class="control-group">
+                        <div class="knob-container" data-param="v3-pitch" data-min="50" data-max="800" data-value="150">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">PITCH</div>
+                    </div>
+                    <div class="control-group">
+                        <div class="knob-container" data-param="v3-rate" data-min="0.5" data-max="50" data-value="8">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">RATE</div>
+                    </div>
+                    <div class="control-group">
+                        <div class="knob-container" data-param="v3-modAmt" data-min="0" data-max="1000" data-value="300">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">MOD</div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-4 mt-2">
+                    <div class="switch-group">
+                        <div class="toggle-switch" id="sw-v3-fm">
+                            <div class="toggle-handle"></div>
+                        </div>
+                        <div class="sub-label">FM</div>
+                    </div>
+                    <div class="switch-group">
+                        <div class="toggle-switch" id="sw-v3-am">
+                            <div class="toggle-handle"></div>
+                        </div>
+                        <div class="sub-label">AM</div>
+                    </div>
+                </div>
+                
+                <div class="control-group mt-auto">
+                    <div class="knob-container" data-param="v3-level" data-min="0" data-max="0.8" data-value="0.0">
+                        <div class="knob-body"><div class="knob-indicator"></div></div>
+                    </div>
+                    <div class="knob-label">LEVEL</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- CENTER COLUMN -->
+        <div class="panel-column">
+            
+            <div class="panel-section" style="flex-grow: 1;">
+                <div class="section-label">JOYSTICK / MIXER</div>
+
+                <div id="joystick-container">
+                    <canvas id="joystick-canvas" width="400" height="400"></canvas>
+                </div>
+                <div class="flex justify-between text-xs px-2 font-bold opacity-60">
+                    <span>RES (X)</span>
+                    <span>CUTOFF (Y)</span>
+                </div>
+
+                <div class="mt-6 border-t border-gray-400 pt-2">
+                    <div class="section-label">FX: CARTRIDGE A</div>
+                    <div class="control-row">
+                        <div class="control-group">
+                            <div class="knob-container" data-param="verb-mix" data-min="0" data-max="1" data-value="0.4">
+                                <div class="knob-body"><div class="knob-indicator"></div></div>
+                            </div>
+                            <div class="knob-label">MIX</div>
+                        </div>
+                        <div class="control-group">
+                            <div class="knob-container" data-param="verb-decay" data-min="0.1" data-max="5" data-value="2.5">
+                                <div class="knob-body"><div class="knob-indicator"></div></div>
+                            </div>
+                            <div class="knob-label">DECAY</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EVOLVE PANEL -->
+                <div class="evolve-panel">
+                    <div class="section-label" style="border:none; margin:0;">GENERATIVE EVOLUTION</div>
+                    <div class="flex justify-between items-center px-2">
+                        <div class="switch-group">
+                            <div class="toggle-switch" id="sw-evolve">
+                                <div class="toggle-handle"></div>
+                            </div>
+                            <div class="sub-label">ACTIVATE</div>
+                        </div>
+                        <div class="w-2/3">
+                            <div class="slider-container">
+                                <span>FAST</span>
+                                <input type="range" id="evolve-speed" min="10" max="180" value="60">
+                                <span>SLOW</span>
+                            </div>
+                            <div class="text-center text-[0.6rem] font-bold mt-1">CYCLE TIME (10s - 3m)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex-grow"></div>
+                <div class="text-center pb-2">
+                    <h2 class="text-xl font-bold tracking-widest opacity-80">SOLAR 42</h2>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="panel-column">
+            
+            <!-- FILTER -->
+            <div class="panel-section" style="flex-grow: 0.5;">
+                <div class="section-label">POLIVOKS FILTER</div>
+                <div class="control-row">
+                    <div class="control-group">
+                        <div class="knob-container" data-param="filter-cutoff" data-min="50" data-max="5000" data-value="800">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">FREQ</div>
+                    </div>
+                    <div class="control-group">
+                        <div class="knob-container" data-param="filter-res" data-min="0" data-max="20" data-value="5">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">RES</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VOICE 8 (NEW / PAPA SRAPA) -->
+            <div class="panel-section new-voice-panel">
+                <div class="section-label">VOICE 8 (NEW)</div>
+                
+                <div class="control-row">
+                    <div class="control-group">
+                        <div class="knob-container" data-param="v8-pitch" data-min="50" data-max="800" data-value="220">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">PITCH</div>
+                    </div>
+                    <div class="control-group">
+                        <div class="knob-container" data-param="v8-rate" data-min="0.5" data-max="50" data-value="12">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">RATE</div>
+                    </div>
+                    <div class="control-group">
+                        <div class="knob-container" data-param="v8-modAmt" data-min="0" data-max="1000" data-value="500">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">MOD</div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-4 mt-2">
+                    <div class="switch-group">
+                        <div class="toggle-switch" id="sw-v8-fm">
+                            <div class="toggle-handle"></div>
+                        </div>
+                        <div class="sub-label">FM</div>
+                    </div>
+                    <div class="switch-group">
+                        <div class="toggle-switch" id="sw-v8-am">
+                            <div class="toggle-handle"></div>
+                        </div>
+                        <div class="sub-label">AM</div>
+                    </div>
+                </div>
+                
+                <div class="control-group mt-auto">
+                    <div class="knob-container" data-param="v8-level" data-min="0" data-max="0.8" data-value="0.0">
+                        <div class="knob-body"><div class="knob-indicator"></div></div>
+                    </div>
+                    <div class="knob-label">LEVEL</div>
+                </div>
+            </div>
+
+            <!-- VOICE 2 (CLASSIC) -->
+            <div class="panel-section">
+                <div class="section-label">VOICE 2 (CLASSIC)</div>
+                <div class="control-row">
+                    <div class="control-group">
+                        <div class="knob-container" data-param="drone2-volt" data-min="0" data-max="1" data-value="0.4">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">VOLT</div>
+                    </div>
+                    <div class="control-group">
+                        <div class="knob-container" data-param="drone2-spread" data-min="0" data-max="0.5" data-value="0.1">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">SPREAD</div>
+                    </div>
+                </div>
+                <div class="mute-grid" id="mute-grid-2"></div>
+                <div class="control-group mt-auto">
+                    <div class="knob-container" data-param="drone2-level" data-min="0" data-max="0.8" data-value="0.5">
+                        <div class="knob-body"><div class="knob-indicator"></div></div>
+                    </div>
+                    <div class="knob-label">LEVEL</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- CONSTANTS & GLOBALS ---
+        let audioCtx;
+        let masterGain;
+        let limiter;
+        let reverbNode;
+        
+        // Modules
+        const voices = {
+            drone1: null,
+            drone2: null,
+            voice3: null, // New
+            voice8: null  // New
+        };
+        let polivoks;
+
+        // State Dictionary
+        const PARAMS = {
+            'drone1-volt': 0.3, 'drone1-spread': 0.05, 'drone1-level': 0.5,
+            'drone2-volt': 0.4, 'drone2-spread': 0.1, 'drone2-level': 0.5,
+            'filter-cutoff': 800, 'filter-res': 5,
+            'verb-mix': 0.4, 'verb-decay': 2.5,
+            // New Voices Params
+            'v3-pitch': 150, 'v3-rate': 8, 'v3-modAmt': 300, 'v3-level': 0.0,
+            'v8-pitch': 220, 'v8-rate': 12, 'v8-modAmt': 500, 'v8-level': 0.0
+        };
+        
+        // Limits for Evolution (min, max)
+        const PARAM_LIMITS = {
+            'drone1-volt': [0, 1], 'drone1-spread': [0, 0.5], 'drone1-level': [0, 0.8],
+            'drone2-volt': [0, 1], 'drone2-spread': [0, 0.5], 'drone2-level': [0, 0.8],
+            'filter-cutoff': [50, 5000], 'filter-res': [0, 20],
+            'verb-mix': [0, 1], 'verb-decay': [0.1, 5],
+            'v3-pitch': [50, 800], 'v3-rate': [0.5, 50], 'v3-modAmt': [0, 1000], 'v3-level': [0, 0.8],
+            'v8-pitch': [50, 800], 'v8-rate': [0.5, 50], 'v8-modAmt': [0, 1000], 'v8-level': [0, 0.8]
+        };
+
+        const SWITCHES = {
+            'sw-v3-fm': false, 'sw-v3-am': false,
+            'sw-v8-fm': false, 'sw-v8-am': false,
+            'sw-evolve': false
+        };
+
+        // Evolution State
+        let evolveSpeed = 60; // Seconds (slider val)
+        const EVOLVE_STATE = {}; // Holds direction and offset per param
+
+        // --- AUDIO ENGINE: CLASSIC DRONE ---
+        class DroneVoiceClassic {
+            constructor(ctx, dest, baseFreq = 110) {
+                this.ctx = ctx;
+                this.baseFreq = baseFreq;
+                this.spread = 0.05;
+                this.oscillators = [];
+                this.gains = [];
+                
+                this.output = ctx.createGain();
+                this.output.connect(dest);
+                this.output.gain.value = 0.5;
+
+                for(let i=0; i<5; i++) {
+                    const osc = ctx.createOscillator();
+                    osc.type = 'sawtooth';
+                    const gain = ctx.createGain();
+                    gain.gain.value = 0.15;
+                    osc.connect(gain);
+                    gain.connect(this.output);
+                    osc.start();
+                    this.oscillators.push(osc);
+                    this.gains.push(gain);
+                }
+                this.updatePitch();
+            }
+
+            setParam(param, value) {
+                if (param === 'volt') {
+                    this.baseFreq = 55 + (value * 800);
+                    this.updatePitch();
+                } else if (param === 'spread') {
+                    this.spread = value;
+                    this.updatePitch();
+                } else if (param === 'level') {
+                    this.output.gain.setTargetAtTime(value, this.ctx.currentTime, 0.1);
+                }
+            }
+
+            setMute(index, isMuted) {
+                const targetGain = isMuted ? 0 : 0.15;
+                this.gains[index].gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.05);
+            }
+
+            updatePitch() {
+                this.oscillators.forEach((osc, i) => {
+                    const spreadMultiplier = (i - 2) * (this.spread * 100); 
+                    const finalFreq = this.baseFreq + spreadMultiplier;
+                    if(finalFreq > 20) osc.frequency.setTargetAtTime(finalFreq, this.ctx.currentTime, 0.1);
+                });
+            }
+        }
+
+        // --- AUDIO ENGINE: NEW VOICE (PAPA SRAPA) ---
+        class DroneVoiceNew {
+            constructor(ctx, dest) {
+                this.ctx = ctx;
+                this.carrier = ctx.createOscillator();
+                this.carrier.type = 'triangle';
+                this.modulator = ctx.createOscillator();
+                this.modulator.type = 'square';
+                this.modGain = ctx.createGain(); 
+                this.modGain.gain.value = 0;
+                this.amGain = ctx.createGain(); 
+                this.amGain.gain.value = 1; 
+                this.output = ctx.createGain();
+                this.output.gain.value = 0; 
+                
+                this.modulator.connect(this.modGain);
+                this.modGain.connect(this.carrier.frequency);
+                this.carrier.connect(this.amGain);
+                this.amGain.connect(this.output);
+                this.output.connect(dest);
+
+                this.amDepthNode = ctx.createGain();
+                this.amDepthNode.gain.value = 0;
+                this.modulator.connect(this.amDepthNode);
+                this.amDepthNode.connect(this.amGain.gain);
+
+                this.carrier.start();
+                this.modulator.start();
+            }
+
+            update(params, switches, idPrefix) {
+                const pitch = params[`${idPrefix}-pitch`];
+                const rate = params[`${idPrefix}-rate`];
+                const modAmt = params[`${idPrefix}-modAmt`];
+                const level = params[`${idPrefix}-level`];
+                const isFM = switches[`sw-${idPrefix}-fm`];
+                const isAM = switches[`sw-${idPrefix}-am`];
+
+                this.carrier.frequency.setTargetAtTime(pitch, this.ctx.currentTime, 0.1);
+                this.modulator.frequency.setTargetAtTime(rate, this.ctx.currentTime, 0.1);
+                this.output.gain.setTargetAtTime(level, this.ctx.currentTime, 0.1);
+
+                if (isFM) {
+                    this.modGain.gain.setTargetAtTime(modAmt, this.ctx.currentTime, 0.1);
+                } else {
+                    this.modGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1);
+                }
+
+                if (isAM) {
+                    this.amGain.gain.setTargetAtTime(0.5, this.ctx.currentTime, 0.1);
+                    this.amDepthNode.gain.setTargetAtTime(0.5, this.ctx.currentTime, 0.1); 
+                } else {
+                    this.amGain.gain.setTargetAtTime(1.0, this.ctx.currentTime, 0.1);
+                    this.amDepthNode.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1);
+                }
+            }
+        }
+
+        // --- AUDIO ENGINE: FILTER ---
+        class PolivoksFilter {
+            constructor(ctx) {
+                this.ctx = ctx;
+                this.filterL = ctx.createBiquadFilter();
+                this.filterR = ctx.createBiquadFilter();
+                this.filterL.type = "lowpass";
+                this.filterR.type = "lowpass";
+
+                this.shaper = ctx.createWaveShaper();
+                this.shaper.curve = this.makeDistortionCurve(40);
+
+                this.input = ctx.createGain();
+                this.splitter = ctx.createChannelSplitter(2);
+                this.merger = ctx.createChannelMerger(2);
+
+                this.input.connect(this.splitter);
+                this.splitter.connect(this.filterL, 0);
+                this.splitter.connect(this.filterR, 1);
+                this.filterL.connect(this.merger, 0, 0);
+                this.filterR.connect(this.merger, 0, 1);
+                this.merger.connect(this.shaper);
+                this.output = this.shaper;
+            }
+
+            update(cutoff, res) {
+                const driftL = 1.0;
+                const driftR = 1.05; 
+                this.filterL.frequency.setTargetAtTime(cutoff * driftL, this.ctx.currentTime, 0.1);
+                this.filterR.frequency.setTargetAtTime(cutoff * driftR, this.ctx.currentTime, 0.1);
+                this.filterL.Q.setTargetAtTime(res, this.ctx.currentTime, 0.1);
+                this.filterR.Q.setTargetAtTime(res, this.ctx.currentTime, 0.1);
+            }
+
+            makeDistortionCurve(amount) {
+                const k = amount;
+                const n_samples = 44100;
+                const curve = new Float32Array(n_samples);
+                const deg = Math.PI / 180;
+                for (let i = 0; i < n_samples; ++i) {
+                    const x = (i * 2) / n_samples - 1;
+                    curve[i] = (3 + k) * x * 20 * deg / (Math.PI + k * Math.abs(x));
+                }
+                return curve;
+            }
+        }
+
+        // --- SYSTEM INIT ---
+        async function initAudio() {
+            document.getElementById('overlay').style.opacity = '0';
+            setTimeout(() => document.getElementById('overlay').remove(), 500);
+
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+
+            limiter = audioCtx.createDynamicsCompressor();
+            limiter.threshold.value = -1;
+            limiter.ratio.value = 20;
+            limiter.connect(audioCtx.destination);
+
+            // FX Setup
+            reverbNode = audioCtx.createConvolver();
+            const rate = audioCtx.sampleRate;
+            const length = rate * 3;
+            const impulse = audioCtx.createBuffer(2, length, rate);
+            for (let c = 0; c < 2; c++) {
+                const data = impulse.getChannelData(c);
+                for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.0);
+            }
+            reverbNode.buffer = impulse;
+
+            const dryGain = audioCtx.createGain();
+            const wetGain = audioCtx.createGain();
+            dryGain.gain.value = 1.0;
+            wetGain.gain.value = 0.4;
+            
+            polivoks = new PolivoksFilter(audioCtx);
+            polivoks.output.connect(dryGain);
+            polivoks.output.connect(reverbNode);
+            reverbNode.connect(wetGain);
+            dryGain.connect(limiter);
+            wetGain.connect(limiter);
+
+            window.updateFX = (mix) => {
+                wetGain.gain.setTargetAtTime(mix, audioCtx.currentTime, 0.1);
+                dryGain.gain.setTargetAtTime(1 - mix, audioCtx.currentTime, 0.1);
+            };
+
+            // --- INSTANTIATE VOICES ---
+            voices.drone1 = new DroneVoiceClassic(audioCtx, polivoks.input, 110);
+            voices.drone2 = new DroneVoiceClassic(audioCtx, polivoks.input, 165);
+            voices.voice3 = new DroneVoiceNew(audioCtx, polivoks.input);
+            voices.voice8 = new DroneVoiceNew(audioCtx, polivoks.input);
+
+            // Mute Buttons Logic
+            initMuteButtons(1, voices.drone1);
+            initMuteButtons(2, voices.drone2);
+
+            // Initialize Evolution State
+            Object.keys(PARAMS).forEach(key => {
+                EVOLVE_STATE[key] = {
+                    direction: Math.random() > 0.5 ? 1 : -1,
+                    speedFactor: 0.5 + Math.random() // Randomize individual speed slightly
+                };
+            });
+
+            startJoystick();
+            setupInteractions();
+            updateAllParams();
+
+            // Start Evolution Loop
+            requestAnimationFrame(evolutionLoop);
+        }
+
+        // --- EVOLUTION ENGINE ---
+        function evolutionLoop() {
+            if (SWITCHES['sw-evolve'] && audioCtx) {
+                // Time (sec) * 60 frames = total frames per cycle
+                // We want to move range / total frames
+                
+                Object.keys(PARAMS).forEach(param => {
+                    const limits = PARAM_LIMITS[param];
+                    if (!limits) return;
+
+                    const min = limits[0];
+                    const max = limits[1];
+                    const range = max - min;
+                    const state = EVOLVE_STATE[param];
+
+                    // Calculate step
+                    const baseStep = range / (evolveSpeed * 60);
+                    const step = baseStep * state.speedFactor;
+
+                    // Apply move
+                    let val = PARAMS[param];
+                    val += step * state.direction;
+
+                    // Ping Pong Logic
+                    if (val >= max) {
+                        val = max;
+                        state.direction = -1;
+                    } else if (val <= min) {
+                        val = min;
+                        state.direction = 1;
+                    }
+
+                    PARAMS[param] = val;
+
+                    // Update Visuals
+                    updateKnobVisual(param, val, min, max);
+                });
+
+                updateAllParams();
+            }
+            requestAnimationFrame(evolutionLoop);
+        }
+
+        function updateKnobVisual(param, val, min, max) {
+            const knob = document.querySelector(`.knob-container[data-param="${param}"]`);
+            if (knob) {
+                const body = knob.querySelector('.knob-body');
+                const pct = (val - min) / (max - min);
+                body.style.transform = `rotate(${-135 + (pct * 270)}deg)`;
+            }
+        }
+
+        // --- UI & UPDATES ---
+        function updateAllParams() {
+            if(!audioCtx) return;
+
+            // Classic Voices
+            voices.drone1.setParam('volt', PARAMS['drone1-volt']);
+            voices.drone1.setParam('spread', PARAMS['drone1-spread']);
+            voices.drone1.setParam('level', PARAMS['drone1-level']);
+            
+            voices.drone2.setParam('volt', PARAMS['drone2-volt']);
+            voices.drone2.setParam('spread', PARAMS['drone2-spread']);
+            voices.drone2.setParam('level', PARAMS['drone2-level']);
+
+            // New Voices
+            voices.voice3.update(PARAMS, SWITCHES, 'v3');
+            voices.voice8.update(PARAMS, SWITCHES, 'v8');
+
+            // Global
+            polivoks.update(PARAMS['filter-cutoff'], PARAMS['filter-res']);
+            window.updateFX(PARAMS['verb-mix']);
+        }
+
+        function setupInteractions() {
+            // Knobs
+            document.querySelectorAll('.knob-container').forEach(knob => {
+                let isDragging = false;
+                let startY, startVal;
+                const param = knob.dataset.param;
+                const min = parseFloat(knob.dataset.min);
+                const max = parseFloat(knob.dataset.max);
+                const body = knob.querySelector('.knob-body');
+
+                // Init Visuals
+                updateKnobVisual(param, PARAMS[param], min, max);
+
+                knob.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    startY = e.clientY;
+                    startVal = PARAMS[param];
+                    document.body.style.cursor = 'ns-resize';
+                });
+
+                window.addEventListener('mouseup', () => {
+                    isDragging = false;
+                    document.body.style.cursor = 'default';
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    const deltaY = startY - e.clientY;
+                    const range = max - min;
+                    let newVal = startVal + (deltaY * (0.005 * range));
+                    newVal = Math.max(min, Math.min(max, newVal));
+                    
+                    PARAMS[param] = newVal;
+                    updateKnobVisual(param, newVal, min, max);
+                    updateAllParams();
+                });
+            });
+
+            // Switches
+            document.querySelectorAll('.toggle-switch').forEach(sw => {
+                sw.addEventListener('click', () => {
+                    sw.classList.toggle('active');
+                    SWITCHES[sw.id] = sw.classList.contains('active');
+                    updateAllParams();
+                });
+            });
+
+            // Evolve Slider
+            const slider = document.getElementById('evolve-speed');
+            slider.addEventListener('input', (e) => {
+                evolveSpeed = parseInt(e.target.value);
+            });
+        }
+
+        function initMuteButtons(bankId, voiceObj) {
+            const container = document.getElementById(`mute-grid-${bankId}`);
+            for(let i=0; i<5; i++) {
+                const btn = document.createElement('div');
+                btn.className = 'mute-btn active';
+                btn.addEventListener('click', () => {
+                    const isMuted = btn.classList.contains('muted');
+                    if(isMuted) {
+                        btn.classList.remove('muted'); btn.classList.add('active');
+                        voiceObj.setMute(i, false);
+                    } else {
+                        btn.classList.add('muted'); btn.classList.remove('active');
+                        voiceObj.setMute(i, true);
+                    }
+                });
+                container.appendChild(btn);
+            }
+        }
+
+        function startJoystick() {
+            const cvs = document.getElementById('joystick-canvas');
+            const ctx = cvs.getContext('2d');
+            const w = cvs.width, h = cvs.height;
+            let stickX = w/2, stickY = h/2, isDragging = false;
+
+            function draw() {
+                ctx.fillStyle = '#111'; ctx.fillRect(0,0,w,h);
+                ctx.strokeStyle = '#333'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(w/2,0); ctx.lineTo(w/2,h); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+                
+                ctx.fillStyle = '#FDF4E3';
+                ctx.beginPath(); ctx.arc(stickX, stickY, 15, 0, Math.PI*2); ctx.fill();
+                
+                ctx.shadowBlur = 15; ctx.shadowColor = 'rgba(253,244,227,0.5)'; ctx.stroke(); ctx.shadowBlur = 0;
+                requestAnimationFrame(draw);
+            }
+            draw();
+
+            cvs.addEventListener('mousedown', e => { isDragging = true; updateStick(e); });
+            window.addEventListener('mouseup', () => isDragging = false);
+            window.addEventListener('mousemove', e => { if(isDragging) updateStick(e); });
+
+            function updateStick(e) {
+                const rect = cvs.getBoundingClientRect();
+                stickX = Math.max(0, Math.min(w, (e.clientX - rect.left) * (w / rect.width)));
+                stickY = Math.max(0, Math.min(h, (e.clientY - rect.top) * (h / rect.height)));
+                
+                const normX = stickX / w;
+                const normY = 1 - (stickY / h);
+
+                if(audioCtx) {
+                    // Update Params visually synced
+                    PARAMS['filter-res'] = normX * 15;
+                    PARAMS['filter-cutoff'] = 50 + (normY * 4000);
+                    // Update Polivoks directly for smoothness
+                    polivoks.update(PARAMS['filter-cutoff'], PARAMS['filter-res']);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
