@@ -1,106 +1,135 @@
 <!DOCTYPE html>
 <html lang="en">
-
-  <head>
-    <meta charset="UTF-8">
-    <title>SOLAR 42 V3</title>
-    
-
-  </head>
-    
-  <body>
-  <!DOCTYPE html>
-<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SOLAR 42 - Ambient Drone Machine</title>
+    <title>SOLAR 42 - Evolution Edition</title>
     <meta name="description" content="Browser-based emulation of the SOLAR 42 Drone Synthesizer">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* --- CORE AESTHETICS (RAL 9001) --- */
+        /* --- MODERN DARK AESTHETICS --- */
         :root {
-            --ral-9001: #FDF4E3;
-            --ink-charcoal: #2A2A2A;
-            --knob-dark: #1a1a1a;
-            --led-off: #4a1a1a;
-            --led-on: #ff3333;
-            --shadow-soft: 3px 3px 8px rgba(0,0,0,0.15), -2px -2px 8px rgba(255,255,255,0.8);
-            --industrial-font: 'Courier New', Courier, monospace;
+            /* Palette derived from the "Warm Dark" reference */
+            --bg-deep: #0f1012;       /* Main background */
+            --bg-chassis: #16181b;    /* Instrument body */
+            --bg-panel: #1f2226;      /* Control sections */
+            --bg-input: #2a2d33;      /* Darker inputs/wells */
+            
+            --accent-gold: #fbbf24;   /* Warm orange/gold accent */
+            --accent-glow: rgba(251, 191, 36, 0.4);
+            
+            --text-main: #e2e8f0;     /* Primary text */
+            --text-muted: #64748b;    /* Labels */
+            
+            --knob-dark: #111;
+            --indicator-color: var(--accent-gold);
+
+            --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+            --shadow-inset: inset 0 2px 4px 0 rgba(0, 0, 0, 0.6);
+            
+            --tech-font: 'Inter', system-ui, -apple-system, sans-serif;
+            --mono-font: 'JetBrains Mono', 'Courier New', monospace;
         }
 
         body {
-            background-color: #111;
+            background-color: var(--bg-deep);
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
             margin: 0;
-            font-family: var(--industrial-font);
+            font-family: var(--tech-font);
             overflow: hidden;
-            color: var(--ink-charcoal);
+            color: var(--text-main);
         }
 
-        /* --- CHASSIS (Resized for 60-70% Scale) --- */
+        /* --- CHASSIS --- */
         #solar-chassis {
             width: 90vw;
-            max-width: 1000px; /* Constraint width */
-            aspect-ratio: 16/10;
-            background-color: var(--ral-9001);
-            border-radius: 6px;
-            box-shadow: 0 0 40px rgba(0,0,0,0.6);
+            max-width: 1100px;
+            aspect-ratio: 16/9.5; /* Slightly wider for modern feel */
+            background-color: var(--bg-chassis);
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
             display: grid;
-            grid-template-columns: 30% 40% 30%; /* Left, Center, Right */
-            padding: 15px;
-            gap: 10px;
+            grid-template-columns: 28% 44% 28%; /* Left, Center, Right */
+            padding: 20px;
+            gap: 16px;
             position: relative;
             user-select: none;
-            font-size: 0.7rem; /* Base font reduced */
+            font-size: 0.75rem;
+            border: 1px solid rgba(255,255,255,0.05);
         }
 
-        /* --- SECTIONS --- */
+        /* --- LAYOUT COLUMNS --- */
         .panel-column {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 16px;
         }
 
+        /* --- CARDS / PANELS --- */
         .panel-section {
-            border: 2px solid rgba(0,0,0,0.1);
-            padding: 10px;
-            border-radius: 4px;
+            background-color: var(--bg-panel);
+            border: 1px solid rgba(255,255,255,0.03);
+            padding: 16px;
+            border-radius: 8px;
             position: relative;
-            background: rgba(0,0,0,0.02);
             flex-grow: 1;
             display: flex;
             flex-direction: column;
+            box-shadow: var(--shadow-card);
+            transition: border-color 0.2s;
+        }
+
+        .panel-section:hover {
+            border-color: rgba(255,255,255,0.08);
+        }
+
+        .new-voice-panel {
+            /* Distinct subtle highlight for new voices */
+            background: linear-gradient(180deg, var(--bg-panel) 0%, #25282e 100%);
+            border: 1px solid rgba(251, 191, 36, 0.1);
         }
 
         .section-label {
-            font-size: 0.65rem;
-            font-weight: 900;
+            font-family: var(--mono-font);
+            font-size: 0.6rem;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            opacity: 0.7;
-            margin-bottom: 8px;
-            border-bottom: 1px solid rgba(0,0,0,0.1);
-            padding-bottom: 2px;
+            letter-spacing: 2px;
+            color: var(--accent-gold);
+            margin-bottom: 12px;
+            opacity: 0.9;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .section-label::before {
+            content: '';
+            width: 6px; height: 6px;
+            background-color: var(--accent-gold);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 6px var(--accent-glow);
         }
 
         .sub-label {
             font-size: 0.55rem;
-            font-weight: bold;
+            font-weight: 600;
             text-align: center;
-            margin-top: 4px;
-            opacity: 0.8;
+            margin-top: 6px;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
         }
 
-        /* --- COMPONENT: KNOB (Resized to 40px) --- */
+        /* --- CONTROLS --- */
         .control-row {
             display: flex;
-            justify-content: space-around;
+            justify-content: space-between;
             align-items: flex-start;
-            margin-bottom: 8px;
+            margin-bottom: 12px;
             width: 100%;
         }
 
@@ -110,181 +139,294 @@
             align-items: center;
         }
 
+        /* Modern Flat Knob */
         .knob-container {
-            width: 40px;
-            height: 40px;
+            width: 44px;
+            height: 44px;
             position: relative;
             cursor: ns-resize;
             border-radius: 50%;
-            box-shadow: 3px 3px 6px rgba(0,0,0,0.2), -2px -2px 5px rgba(255,255,255,0.9);
+            background: var(--bg-deep);
+            box-shadow: 
+                -2px -2px 5px rgba(255,255,255,0.05), 
+                3px 3px 5px rgba(0,0,0,0.5);
+            transition: transform 0.1s;
+        }
+        
+        .knob-container:active {
+            transform: scale(0.95);
         }
 
         .knob-body {
             width: 100%;
             height: 100%;
-            background: conic-gradient(#333, #111, #333);
             border-radius: 50%;
             position: absolute;
             top: 0; left: 0;
             transform: rotate(-135deg);
             pointer-events: none;
-            border: 1px solid #000;
         }
-
+        
+        /* The indicator is now a glowing SVG-like stroke or dot */
         .knob-indicator {
-            width: 3px;
-            height: 40%;
-            background-color: #fff;
+            width: 4px;
+            height: 35%;
+            background-color: var(--accent-gold);
             position: absolute;
-            top: 5%; left: 50%;
+            top: 10%; left: 50%;
             transform: translateX(-50%);
             border-radius: 2px;
+            box-shadow: 0 0 5px var(--accent-glow);
+        }
+        
+        /* Add a center cap for aesthetics */
+        .knob-body::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 60%; height: 60%;
+            background: linear-gradient(145deg, #222, #111);
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.05);
         }
 
         .knob-label {
-            margin-top: 4px;
-            font-size: 0.55rem;
-            font-weight: 700;
+            margin-top: 6px;
+            font-size: 0.6rem;
+            font-weight: 600;
+            color: var(--text-muted);
             letter-spacing: 0.5px;
-            text-align: center;
-            line-height: 1.1;
         }
 
-        /* --- COMPONENT: SWITCH (Resized) --- */
+        /* --- SWITCHES --- */
         .switch-group {
             display: flex;
             flex-direction: column;
             align-items: center;
-            margin: 0 5px;
+            margin: 0 8px;
         }
 
         .toggle-switch {
-            width: 30px;
-            height: 16px;
-            background: #333;
-            border-radius: 8px;
+            width: 36px;
+            height: 20px;
+            background: var(--bg-deep);
+            border-radius: 20px;
             position: relative;
             cursor: pointer;
-            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
-            margin-bottom: 4px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.8);
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: background 0.3s, border-color 0.3s;
         }
 
         .toggle-handle {
-            width: 14px;
-            height: 14px;
-            background: #ddd;
+            width: 16px;
+            height: 16px;
+            background: #555;
             border-radius: 50%;
             position: absolute;
-            top: 1px; left: 1px;
-            transition: left 0.2s;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            top: 1px; left: 2px;
+            transition: left 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), background 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
         }
 
-        .toggle-switch.active .toggle-handle {
-            left: 15px;
-            background: #fff;
+        .toggle-switch.active {
+            border-color: var(--accent-gold);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.8), 0 0 8px rgba(251, 191, 36, 0.1);
         }
         
-        .toggle-switch.active {
-            background: #666;
+        .toggle-switch.active .toggle-handle {
+            left: 16px;
+            background: var(--accent-gold);
+            box-shadow: 0 0 8px var(--accent-glow);
         }
 
-        /* --- JOYSTICK (Resized) --- */
+        /* --- JOYSTICK --- */
         #joystick-container {
             width: 100%;
             aspect-ratio: 1/1;
-            background: #222;
-            border-radius: 4px;
+            background: radial-gradient(circle at center, #23262b 0%, #16181b 100%);
+            border-radius: 8px;
             position: relative;
-            border: 2px solid #444;
-            box-shadow: inset 0 0 15px rgba(0,0,0,0.8);
-            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.05);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+        
+        /* Grid overlay for joystick */
+        #joystick-container::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
         }
 
         #joystick-canvas {
             width: 100%;
             height: 100%;
             cursor: crosshair;
+            position: relative;
+            z-index: 10;
         }
 
         /* --- MUTE BUTTONS --- */
         .mute-grid {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
-            gap: 3px;
+            gap: 6px;
             width: 100%;
-            margin-top: 5px;
+            margin-top: 8px;
+            padding: 4px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
         }
 
         .mute-btn {
             aspect-ratio: 1/1;
-            background: #e0e0e0;
-            border: 1px solid #999;
-            border-radius: 2px;
+            background: var(--bg-deep);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 4px;
             cursor: pointer;
             position: relative;
+            transition: all 0.2s;
         }
 
-        .mute-btn.muted { background: #888; box-shadow: inset 1px 1px 3px rgba(0,0,0,0.4); }
-        .mute-btn::after {
-            content: ''; position: absolute; top: 50%; left: 50%; width: 40%; height: 40%;
-            background: #333; border-radius: 50%; transform: translate(-50%,-50%); opacity: 0.1;
+        .mute-btn.muted { 
+            background: #111; 
+            border-color: #333;
+            opacity: 0.5;
         }
-        .mute-btn.active::after { background: #ff3333; opacity: 1; box-shadow: 0 0 4px #ff3333; }
+        
+        /* Active LED state */
+        .mute-btn.active {
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 8px rgba(251, 191, 36, 0.2);
+        }
+        
+        .mute-btn.active::after {
+            content: ''; 
+            position: absolute; top: 50%; left: 50%; width: 30%; height: 30%;
+            background: var(--accent-gold); 
+            border-radius: 50%; 
+            transform: translate(-50%,-50%); 
+            box-shadow: 0 0 6px var(--accent-gold);
+        }
 
         /* --- EVOLVE CONTROLS --- */
         .evolve-panel {
             margin-top: auto;
-            border-top: 1px solid rgba(0,0,0,0.2);
-            padding-top: 8px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 12px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 10px;
         }
         
         .slider-container {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 12px;
             font-size: 0.6rem;
+            color: var(--text-muted);
+            font-weight: 600;
         }
 
         input[type=range] {
             flex-grow: 1;
-            accent-color: var(--ink-charcoal);
+            -webkit-appearance: none;
             height: 4px;
+            background: #333;
+            border-radius: 2px;
+            outline: none;
+        }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            background: var(--accent-gold);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-glow);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
         }
 
         /* --- OVERLAY --- */
         #overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.95); z-index: 1000;
+            background: rgba(15, 16, 18, 0.98); 
+            z-index: 1000;
             display: flex; flex-direction: column;
             justify-content: center; align-items: center;
-            color: #FDF4E3; transition: opacity 0.5s;
+            color: var(--text-main); 
+            transition: opacity 0.6s ease-out;
+            backdrop-filter: blur(10px);
+        }
+        
+        .title-display {
+            font-family: var(--tech-font);
+            font-size: 3rem;
+            font-weight: 800;
+            letter-spacing: 8px;
+            margin-bottom: 8px;
+            background: linear-gradient(to right, #fff, #999);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
         .btn-start {
-            padding: 10px 30px; font-family: var(--industrial-font); font-size: 1.2rem;
-            background: transparent; border: 2px solid #FDF4E3; color: #FDF4E3;
-            cursor: pointer; margin-top: 15px; transition: all 0.3s;
+            padding: 16px 48px; 
+            font-family: var(--mono-font); 
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            background: transparent; 
+            border: 1px solid var(--accent-gold); 
+            color: var(--accent-gold);
+            border-radius: 4px;
+            cursor: pointer; 
+            margin-top: 32px; 
+            transition: all 0.3s;
+            text-transform: uppercase;
         }
-        .btn-start:hover { background: #FDF4E3; color: #000; box-shadow: 0 0 15px #FDF4E3; }
-        
-        /* New Voice Highlighting */
-        .new-voice-panel {
-            background-color: rgba(0,0,0,0.05);
-            border: 1px dashed rgba(0,0,0,0.3);
+        .btn-start:hover { 
+            background: var(--accent-gold); 
+            color: #000; 
+            box-shadow: 0 0 30px var(--accent-glow); 
+        }
+
+        /* --- FOOTER BRANDING --- */
+        .brand-footer {
+            text-align: center;
+            padding-bottom: 8px;
+            opacity: 0.5;
+        }
+        .brand-footer h2 {
+            font-size: 1.5rem;
+            letter-spacing: 4px;
+            font-weight: 800;
+            color: #fff;
         }
     </style>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
     <!-- Startup Overlay -->
     <div id="overlay">
-        <h1 class="text-3xl font-bold tracking-widest mb-2">SOLAR 42</h1>
-        <p class="text-xs opacity-70">BROWSER EMULATION // SYSTEM v3.0</p>
-        <button class="btn-start" onclick="initAudio()">INITIALIZE SYSTEMS</button>
+        <div class="title-display">SOLAR 42</div>
+        <p class="text-xs uppercase tracking-widest text-gray-500">Evolution Edition // v3.1</p>
+        <button class="btn-start" onclick="initAudio()">Initialize System</button>
     </div>
 
     <!-- Main Chassis -->
@@ -295,7 +437,7 @@
             
             <!-- BANK 1 (CLASSIC) -->
             <div class="panel-section">
-                <div class="section-label">VOICE 1 (CLASSIC)</div>
+                <div class="section-label">Voice 1 (Classic)</div>
                 
                 <div class="control-row">
                     <div class="control-group">
@@ -312,12 +454,11 @@
                     </div>
                 </div>
 
-                <!-- Removed Photo Sensor -->
                 <div class="flex-grow"></div>
-
+                <div class="sub-label mb-1">HARMONIC MUTES</div>
                 <div class="mute-grid" id="mute-grid-1"></div>
                 
-                <div class="control-row mt-4">
+                <div class="control-row mt-4 justify-center">
                     <div class="control-group">
                         <div class="knob-container" data-param="drone1-level" data-min="0" data-max="0.8" data-value="0.5">
                             <div class="knob-body"><div class="knob-indicator"></div></div>
@@ -329,7 +470,7 @@
 
             <!-- VOICE 3 (NEW / PAPA SRAPA) -->
             <div class="panel-section new-voice-panel">
-                <div class="section-label">VOICE 3 (NEW)</div>
+                <div class="section-label">Voice 3 (Mod)</div>
                 
                 <div class="control-row">
                     <div class="control-group">
@@ -348,11 +489,11 @@
                         <div class="knob-container" data-param="v3-modAmt" data-min="0" data-max="1000" data-value="300">
                             <div class="knob-body"><div class="knob-indicator"></div></div>
                         </div>
-                        <div class="knob-label">MOD</div>
+                        <div class="knob-label">DEPTH</div>
                     </div>
                 </div>
 
-                <div class="flex justify-center gap-4 mt-2">
+                <div class="flex justify-center gap-6 mt-4 mb-2">
                     <div class="switch-group">
                         <div class="toggle-switch" id="sw-v3-fm">
                             <div class="toggle-handle"></div>
@@ -381,58 +522,58 @@
         <div class="panel-column">
             
             <div class="panel-section" style="flex-grow: 1;">
-                <div class="section-label">JOYSTICK / MIXER</div>
+                <div class="section-label">Vector Mixer</div>
 
                 <div id="joystick-container">
                     <canvas id="joystick-canvas" width="400" height="400"></canvas>
                 </div>
-                <div class="flex justify-between text-xs px-2 font-bold opacity-60">
-                    <span>RES (X)</span>
+                <div class="flex justify-between text-xs px-2 font-bold opacity-60 mt-1 mb-4">
+                    <span>RESONANCE (X)</span>
                     <span>CUTOFF (Y)</span>
                 </div>
 
-                <div class="mt-6 border-t border-gray-400 pt-2">
-                    <div class="section-label">FX: CARTRIDGE A</div>
-                    <div class="control-row">
+                <div class="border-t border-gray-700 pt-4 mb-4">
+                    <div class="section-label">Cartridge FX: Shimmer</div>
+                    <div class="control-row justify-around">
                         <div class="control-group">
                             <div class="knob-container" data-param="verb-mix" data-min="0" data-max="1" data-value="0.4">
                                 <div class="knob-body"><div class="knob-indicator"></div></div>
                             </div>
-                            <div class="knob-label">MIX</div>
+                            <div class="knob-label">DRY/WET</div>
                         </div>
                         <div class="control-group">
                             <div class="knob-container" data-param="verb-decay" data-min="0.1" data-max="5" data-value="2.5">
                                 <div class="knob-body"><div class="knob-indicator"></div></div>
                             </div>
-                            <div class="knob-label">DECAY</div>
+                            <div class="knob-label">TIME</div>
                         </div>
                     </div>
                 </div>
 
                 <!-- EVOLVE PANEL -->
                 <div class="evolve-panel">
-                    <div class="section-label" style="border:none; margin:0;">GENERATIVE EVOLUTION</div>
-                    <div class="flex justify-between items-center px-2">
+                    <div class="section-label" style="margin:0;">Generative Evolution</div>
+                    <div class="flex justify-between items-center">
                         <div class="switch-group">
                             <div class="toggle-switch" id="sw-evolve">
                                 <div class="toggle-handle"></div>
                             </div>
-                            <div class="sub-label">ACTIVATE</div>
+                            <div class="sub-label">ACTIVE</div>
                         </div>
-                        <div class="w-2/3">
+                        <div class="w-3/4 pl-4">
                             <div class="slider-container">
                                 <span>FAST</span>
                                 <input type="range" id="evolve-speed" min="10" max="180" value="60">
                                 <span>SLOW</span>
                             </div>
-                            <div class="text-center text-[0.6rem] font-bold mt-1">CYCLE TIME (10s - 3m)</div>
+                            <div class="text-center text-[0.6rem] font-bold mt-2 text-gray-500">CYCLE PERIOD</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="flex-grow"></div>
-                <div class="text-center pb-2">
-                    <h2 class="text-xl font-bold tracking-widest opacity-80">SOLAR 42</h2>
+                <div class="brand-footer">
+                    <h2>SOLAR 42</h2>
                 </div>
             </div>
 
@@ -442,9 +583,9 @@
         <div class="panel-column">
             
             <!-- FILTER -->
-            <div class="panel-section" style="flex-grow: 0.5;">
-                <div class="section-label">POLIVOKS FILTER</div>
-                <div class="control-row">
+            <div class="panel-section" style="flex-grow: 0.4;">
+                <div class="section-label">Polivoks Filter</div>
+                <div class="control-row justify-around">
                     <div class="control-group">
                         <div class="knob-container" data-param="filter-cutoff" data-min="50" data-max="5000" data-value="800">
                             <div class="knob-body"><div class="knob-indicator"></div></div>
@@ -455,14 +596,14 @@
                         <div class="knob-container" data-param="filter-res" data-min="0" data-max="20" data-value="5">
                             <div class="knob-body"><div class="knob-indicator"></div></div>
                         </div>
-                        <div class="knob-label">RES</div>
+                        <div class="knob-label">Q</div>
                     </div>
                 </div>
             </div>
 
             <!-- VOICE 8 (NEW / PAPA SRAPA) -->
             <div class="panel-section new-voice-panel">
-                <div class="section-label">VOICE 8 (NEW)</div>
+                <div class="section-label">Voice 8 (Mod)</div>
                 
                 <div class="control-row">
                     <div class="control-group">
@@ -481,11 +622,11 @@
                         <div class="knob-container" data-param="v8-modAmt" data-min="0" data-max="1000" data-value="500">
                             <div class="knob-body"><div class="knob-indicator"></div></div>
                         </div>
-                        <div class="knob-label">MOD</div>
+                        <div class="knob-label">DEPTH</div>
                     </div>
                 </div>
 
-                <div class="flex justify-center gap-4 mt-2">
+                <div class="flex justify-center gap-6 mt-4 mb-2">
                     <div class="switch-group">
                         <div class="toggle-switch" id="sw-v8-fm">
                             <div class="toggle-handle"></div>
@@ -510,7 +651,7 @@
 
             <!-- VOICE 2 (CLASSIC) -->
             <div class="panel-section">
-                <div class="section-label">VOICE 2 (CLASSIC)</div>
+                <div class="section-label">Voice 2 (Classic)</div>
                 <div class="control-row">
                     <div class="control-group">
                         <div class="knob-container" data-param="drone2-volt" data-min="0" data-max="1" data-value="0.4">
@@ -525,12 +666,18 @@
                         <div class="knob-label">SPREAD</div>
                     </div>
                 </div>
+                
+                <div class="flex-grow"></div>
+                <div class="sub-label mb-1">HARMONIC MUTES</div>
                 <div class="mute-grid" id="mute-grid-2"></div>
-                <div class="control-group mt-auto">
-                    <div class="knob-container" data-param="drone2-level" data-min="0" data-max="0.8" data-value="0.5">
-                        <div class="knob-body"><div class="knob-indicator"></div></div>
+                
+                <div class="control-row mt-4 justify-center">
+                    <div class="control-group">
+                        <div class="knob-container" data-param="drone2-level" data-min="0" data-max="0.8" data-value="0.5">
+                            <div class="knob-body"><div class="knob-indicator"></div></div>
+                        </div>
+                        <div class="knob-label">LEVEL</div>
                     </div>
-                    <div class="knob-label">LEVEL</div>
                 </div>
             </div>
 
@@ -745,7 +892,7 @@
         // --- SYSTEM INIT ---
         async function initAudio() {
             document.getElementById('overlay').style.opacity = '0';
-            setTimeout(() => document.getElementById('overlay').remove(), 500);
+            setTimeout(() => document.getElementById('overlay').remove(), 600);
 
             const AudioContext = window.AudioContext || window.webkitAudioContext;
             audioCtx = new AudioContext();
@@ -963,14 +1110,30 @@
             let stickX = w/2, stickY = h/2, isDragging = false;
 
             function draw() {
-                ctx.fillStyle = '#111'; ctx.fillRect(0,0,w,h);
-                ctx.strokeStyle = '#333'; ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.moveTo(w/2,0); ctx.lineTo(w/2,h); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+                // Clear with transparent background (handled by container CSS)
+                ctx.clearRect(0,0,w,h);
                 
-                ctx.fillStyle = '#FDF4E3';
-                ctx.beginPath(); ctx.arc(stickX, stickY, 15, 0, Math.PI*2); ctx.fill();
+                // Draw Radar Grid lines (Dynamic)
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.2)';
+                ctx.lineWidth = 1;
                 
-                ctx.shadowBlur = 15; ctx.shadowColor = 'rgba(253,244,227,0.5)'; ctx.stroke(); ctx.shadowBlur = 0;
+                // Crosshair
+                ctx.beginPath(); 
+                ctx.moveTo(stickX, 0); ctx.lineTo(stickX, h); 
+                ctx.moveTo(0, stickY); ctx.lineTo(w, stickY); 
+                ctx.stroke();
+                
+                // The Puck (Glowing Dot)
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath(); ctx.arc(stickX, stickY, 8, 0, Math.PI*2); ctx.fill();
+                
+                // Glow effect
+                const gradient = ctx.createRadialGradient(stickX, stickY, 5, stickX, stickY, 30);
+                gradient.addColorStop(0, 'rgba(251, 191, 36, 0.8)');
+                gradient.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath(); ctx.arc(stickX, stickY, 30, 0, Math.PI*2); ctx.fill();
+
                 requestAnimationFrame(draw);
             }
             draw();
@@ -998,8 +1161,4 @@
         }
     </script>
 </body>
-</html>
-    
-  </body>
-  
 </html>
