@@ -580,7 +580,7 @@
             </div>
 
             <div class="master-bar">
-                <button class="btn rec" id="rec-btn" type="button" title="Record the master output"><span class="rec-dot"></span><span id="rec-label">REC</span></button>
+                <button class="btn rec" id="rec-btn" type="button" title="Record the master output to a 24-bit WAV file"><span class="rec-dot"></span><span id="rec-label">REC</span></button>
                 <div class="meter-wrap" title="Post-limiter output peak (ceiling −1 dBFS) and limiter gain reduction">
                     <canvas id="meter"></canvas>
                     <div class="meter-info"><span id="meter-peak">PK −∞</span><span id="meter-gr">GR 0.0 dB</span></div>
@@ -1085,6 +1085,49 @@ class SolarShimmer extends AudioWorkletProcessor {
   }
 }
 
+/* Sample-accurate tap of the post-limiter output → interleaved 24-bit PCM
+   (TPDF-dithered), shipped to the main thread as transferable buffers. */
+class SolarRecorder extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.on = false; this.FR = 16384; this.buf = null; this.pos = 0;
+    this.port.onmessage = e => {
+      if (e.data === 'start') {
+        this.on = true; this.buf = new Uint8Array(this.FR * 6); this.pos = 0;
+      } else if (e.data === 'stop') {
+        if (this.on && this.pos > 0) { const b = this.buf.slice(0, this.pos).buffer; this.port.postMessage(b, [b]); }
+        this.on = false; this.buf = null; this.pos = 0;
+        this.port.postMessage({ done: true });
+      }
+    };
+  }
+  process(inputs) {
+    if (!this.on) return true;
+    const inp = inputs[0];
+    const L = inp && inp.length ? inp[0] : null;
+    const R = inp && inp.length > 1 ? inp[1] : L;
+    const n = L ? L.length : 128;
+    let buf = this.buf, pos = this.pos;
+    for (let i = 0; i < n; i++) {
+      for (let c = 0; c < 2; c++) {
+        const src = c ? R : L;
+        let x = src ? src[i] : 0;
+        if (!(x > -1 && x < 1)) x = x >= 1 ? 1 : x <= -1 ? -1 : 0;
+        let v = Math.round(x * 8388607 + (Math.random() - Math.random()));
+        if (v > 8388607) v = 8388607; else if (v < -8388608) v = -8388608;
+        buf[pos++] = v & 255; buf[pos++] = (v >> 8) & 255; buf[pos++] = (v >> 16) & 255;
+      }
+      if (pos === buf.length) {
+        this.port.postMessage(buf.buffer, [buf.buffer]);
+        buf = this.buf = new Uint8Array(this.FR * 6); pos = 0;
+      }
+    }
+    this.pos = pos;
+    return true;
+  }
+}
+
+registerProcessor('solar-recorder', SolarRecorder);
 registerProcessor('solar-limiter', SolarLimiter);
 registerProcessor('solar-shimmer', SolarShimmer);
 `;
@@ -2360,43 +2403,112 @@ registerProcessor('solar-shimmer', SolarShimmer);
     /* =====================================================================
        12. RECORDER
        ===================================================================== */
-    const rec = { mr: null, dest: null, chunks: [], t0: 0, shown: '' };
-    function pickMime() {
-        const c = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'];
-        return (window.MediaRecorder && c.find(t => MediaRecorder.isTypeSupported(t))) || '';
-    }
-    function toggleRecord() {
-        if (!engine) return;
-        if (rec.mr) { rec.mr.stop(); return; }
-        if (!window.MediaRecorder || !engine.ctx.createMediaStreamDestination) { toast('Recording is not supported in this browser'); return; }
-        rec.dest = engine.ctx.createMediaStreamDestination();
-        engine.out.connect(rec.dest);
-        const mime = pickMime();
-        try {
-            rec.mr = new MediaRecorder(rec.dest.stream, mime ? { mimeType: mime, audioBitsPerSecond: 256000 } : undefined);
-        } catch (err) {
-            engine.out.disconnect(rec.dest); rec.dest = null;
-            toast('Could not start recorder'); return;
+    const REC_MAX_SEC = 60 * 60;   // 1 h of 24-bit stereo ≈ 1 GB at 48 kHz
+    const rec = { active: false, stopping: false, node: null, sink: null, chunks: [], bytes: 0, sr: 48000, t0: 0, shown: '' };
+
+    /* Fallback (no AudioWorklet): same 24-bit TPDF-dithered encoding on the main thread. */
+    function encode24(L, R, n) {
+        const out = new Uint8Array(n * 6);
+        let p = 0;
+        for (let i = 0; i < n; i++) {
+            for (let c = 0; c < 2; c++) {
+                let x = c ? R[i] : L[i];
+                if (!(x > -1 && x < 1)) x = x >= 1 ? 1 : x <= -1 ? -1 : 0;
+                let v = Math.round(x * 8388607 + (Math.random() - Math.random()));
+                if (v > 8388607) v = 8388607; else if (v < -8388608) v = -8388608;
+                out[p++] = v & 255; out[p++] = (v >> 8) & 255; out[p++] = (v >> 16) & 255;
+            }
         }
-        rec.chunks = [];
-        rec.mr.ondataavailable = e => { if (e.data && e.data.size) rec.chunks.push(e.data); };
-        rec.mr.onstop = () => {
-            const type = rec.mr.mimeType || mime || 'audio/webm';
-            const ext = type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'm4a' : 'webm';
-            const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
-            download('solar42-' + slug(currentName()) + '-' + stamp + '.' + ext, new Blob(rec.chunks, { type }));
-            try { engine.out.disconnect(rec.dest); } catch { /* already disconnected */ }
-            rec.mr = null; rec.dest = null; rec.chunks = [];
-            $('#rec-btn').classList.remove('on');
-            $('#rec-label').textContent = 'REC';
-            toast('Recording saved');
-        };
-        rec.mr.start(1000);
-        rec.t0 = performance.now() / 1000;
+        return out.buffer;
+    }
+
+    function wavHeader(dataBytes, sampleRate, channels = 2, bits = 24) {
+        const h = new DataView(new ArrayBuffer(44));
+        const str = (o, t) => { for (let i = 0; i < t.length; i++) h.setUint8(o + i, t.charCodeAt(i)); };
+        const block = channels * bits / 8;
+        str(0, 'RIFF'); h.setUint32(4, 36 + dataBytes, true); str(8, 'WAVE');
+        str(12, 'fmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true);      // PCM
+        h.setUint16(22, channels, true); h.setUint32(24, sampleRate, true);
+        h.setUint32(28, sampleRate * block, true); h.setUint16(32, block, true); h.setUint16(34, bits, true);
+        str(36, 'data'); h.setUint32(40, dataBytes, true);
+        return h.buffer;
+    }
+
+    function ensureRecorderNode() {
+        if (rec.node) return;
+        const ctx = engine.ctx;
+        rec.sink = ctx.createGain();          // silent sink keeps the tap in the render graph
+        rec.sink.gain.value = 0;
+        rec.sink.connect(ctx.destination);
+        if (engine.worklet) {
+            rec.node = new AudioWorkletNode(ctx, 'solar-recorder', {
+                numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
+                channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers'
+            });
+            rec.node.port.onmessage = e => onRecData(e.data);
+        } else {
+            rec.node = ctx.createScriptProcessor(4096, 2, 1);
+            rec.node.onaudioprocess = e => {
+                if (!rec.active || rec.stopping) return;
+                const b = e.inputBuffer;
+                onRecData(encode24(b.getChannelData(0), b.getChannelData(1), b.length));
+            };
+        }
+        rec.node.connect(rec.sink);
+    }
+
+    function onRecData(d) {
+        if (d instanceof ArrayBuffer) {
+            if (!rec.active) return;
+            rec.chunks.push(d);
+            rec.bytes += d.byteLength;
+            if (rec.bytes >= REC_MAX_SEC * rec.sr * 6 && !rec.stopping) { stopRecord(); toast('Reached the 60-minute recording limit'); }
+        } else if (d && d.done) {
+            finishRecord();
+        }
+    }
+
+    function startRecord() {
+        try { ensureRecorderNode(); }
+        catch (err) { console.warn(err); toast('Recording is not supported in this browser'); return; }
+        rec.sr = engine.ctx.sampleRate;
+        rec.chunks = []; rec.bytes = 0;
+        rec.active = true; rec.stopping = false;
+        engine.out.connect(rec.node);
+        if (engine.worklet) rec.node.port.postMessage('start');
+        rec.t0 = performance.now() / 1000; rec.shown = '';
         $('#rec-btn').classList.add('on');
     }
+
+    function stopRecord() {
+        if (!rec.active || rec.stopping) return;
+        rec.stopping = true;
+        $('#rec-label').textContent = 'SAVING';
+        if (engine.worklet) rec.node.port.postMessage('stop');   // worklet flushes, then replies {done}
+        else finishRecord();
+    }
+
+    function finishRecord() {
+        try { engine.out.disconnect(rec.node); } catch { /* already disconnected */ }
+        const bytes = rec.bytes, chunks = rec.chunks;
+        rec.active = false; rec.stopping = false; rec.chunks = []; rec.bytes = 0;
+        $('#rec-btn').classList.remove('on');
+        $('#rec-label').textContent = 'REC';
+        if (!bytes) { toast('Nothing recorded'); return; }
+        const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+        download('solar42-' + slug(currentName()) + '-' + stamp + '.wav',
+                 new Blob([wavHeader(bytes, rec.sr), ...chunks], { type: 'audio/wav' }));
+        const secs = bytes / (rec.sr * 6);
+        toast('Saved 24-bit WAV · ' + (rec.sr / 1000) + ' kHz · ' + secs.toFixed(1) + ' s · ' + (bytes / 1048576).toFixed(1) + ' MB');
+    }
+
+    function toggleRecord() {
+        if (!engine) return;
+        if (rec.active) stopRecord(); else startRecord();
+    }
+
     function updateRecClock(now) {
-        if (!rec.mr) return;
+        if (!rec.active || rec.stopping) return;
         const s = Math.floor(now - rec.t0);
         const txt = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
         if (txt !== rec.shown) { rec.shown = txt; $('#rec-label').textContent = txt; }
