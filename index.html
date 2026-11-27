@@ -1623,14 +1623,14 @@ registerProcessor('solar-shimmer', SolarShimmer);
        ===================================================================== */
     let engine = null;
     const state = {
-        home: {}, offset: {}, evoAmt: {},
+        home: {}, offset: {}, evoAmt: {}, carry: {}, evoActive: {},
         sw: { ...DEFAULT_SWITCHES },
         mutes: { v1: [false, false, false, false, false], v2: [false, false, false, false, false] },
         locks: new Set(),
         touching: new Set(),
         dirty: false
     };
-    for (const id of PARAM_IDS) { state.home[id] = toNorm(PARAM_DEFS[id], PARAM_DEFS[id].def); state.offset[id] = 0; state.evoAmt[id] = 0; }
+    for (const id of PARAM_IDS) { state.home[id] = toNorm(PARAM_DEFS[id], PARAM_DEFS[id].def); state.offset[id] = 0; state.evoAmt[id] = 0; state.carry[id] = 0; state.evoActive[id] = false; }
 
     // Three incommensurate sines per parameter → smooth, never-repeating motion.
     const EVO_OSC = {};
@@ -1757,16 +1757,28 @@ registerProcessor('solar-shimmer', SolarShimmer);
         const depth = paramValue('evo-depth');
         const w = (TAU / period) * dt;
         const fadeK = 1 - Math.exp(-dt * 1.5);
+        const carryK = Math.exp(-dt * 0.25);   // leftover offset eases out over several seconds
         for (const id of EVO_IDS) {
-            const target = evoOn && !state.locks.has(id) && !state.touching.has(id) ? 1 : 0;
-            state.evoAmt[id] += (target - state.evoAmt[id]) * fadeK;
+            const active = evoOn && !state.locks.has(id) && !state.touching.has(id);
+            const oscs = EVO_OSC[id];
+            if (active && !state.evoActive[id]) {
+                // Start evolving from exactly where the parameter is now: keep any
+                // existing offset as a "carry" and restart every modulator at a
+                // zero crossing (random direction) so the new motion begins at 0.
+                state.carry[id] = state.offset[id];
+                for (const o of oscs) o.ph = Math.random() < 0.5 ? 0 : Math.PI;
+            }
+            state.evoActive[id] = active;
+            state.evoAmt[id] += ((active ? 1 : 0) - state.evoAmt[id]) * fadeK;
+            state.carry[id] *= active ? carryK : 1 - fadeK;
             let m = 0;
-            for (const o of EVO_OSC[id]) {
+            for (const o of oscs) {
                 o.ph += w * o.r;
                 if (o.ph > TAU) o.ph -= TAU;
                 m += o.a * Math.sin(o.ph);
             }
-            state.offset[id] = state.evoAmt[id] < 1e-4 ? 0 : state.evoAmt[id] * depth * 0.5 * PARAM_DEFS[id].evo * (m / 1.65);
+            const off = state.carry[id] + state.evoAmt[id] * depth * 0.5 * PARAM_DEFS[id].evo * (m / 1.65);
+            state.offset[id] = Math.abs(off) < 1e-5 ? 0 : off;
         }
         if (engine) {
             const tc = Math.max(0.05, dt * 0.7);
